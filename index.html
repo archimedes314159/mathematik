@@ -88,7 +88,7 @@ window.matheCodeFreigegeben=function(daten){
 #pt275 button:disabled{opacity:.6;cursor:default}
 #pt275 .choice,#pt275 .plain{background:white;color:#1d5683}
 #pt275 #pt-part{border-color:#fca301;color:#814800}
-#pt275 #pt-base[aria-pressed=true]{background:#1d5683;color:white}
+#pt275 #pt-mul[aria-pressed=true],#pt275 #pt-div[aria-pressed=true],#pt275 #pt-base[aria-pressed=true]{background:#1d5683;color:white}
 #pt275 #pt-part[aria-pressed=true]{background:#fca301;color:#241900}
 #pt275 input{font:inherit;width:8em;max-width:100%;border:1px solid #718a9f;border-radius:6px;padding:8px;background:white}
 #pt275 [hidden]{display:none!important}
@@ -99,14 +99,15 @@ window.matheCodeFreigegeben=function(daten){
 @media print{#pt275{display:none}}
 </style>
 <h3 id="pt-title" class="mathe-code-heading"><span>Lernspiel – Prozentrechnung in Textaufgaben</span><span class="mathe-code-label" data-code-game="275" data-status="pending" role="status">Code wird geprüft …</span></h3>
-<p>Welche Größe ist gesucht? Wähle sie aus und ergänze die Rechnung. Gib den Faktor oder Divisor als Dezimalzahl ein. Runde erst das Ergebnis.</p>
-<p>Für einen Punkt müssen alle drei Angaben stimmen. Mit 8 von 10 Punkten hast du die Runde geschafft.</p>
+<p>Wähle zuerst die gesuchte Größe und dann die Rechenart. Ergänze die Rechnung. Gib den Faktor oder Divisor als Dezimalzahl ein. Runde erst das Ergebnis.</p>
+<p>Für einen Punkt muss jeder Schritt beim ersten Versuch stimmen. Mit 8 von 10 Punkten hast du die Runde geschafft.</p>
 <strong id="pt-count"></strong><progress id="pt-bar" max="10" value="0" aria-label="Bearbeitete Aufgaben"></progress>
 <p id="pt-question" aria-live="polite"></p>
 <strong>Gesucht ist …</strong>
 <div class="ptrow"><button class="choice" type="button" aria-pressed="false" id="pt-base">der Grundwert</button><button class="choice" type="button" aria-pressed="false" id="pt-part">der Anteil (Endwert)</button></div>
+<div id="pt-operation" hidden><strong>Ich brauche eine …</strong>
+<div class="ptrow"><button type="button" class="choice" id="pt-mul" aria-pressed="false">Multiplikation (·)</button><button type="button" class="choice" id="pt-div" aria-pressed="false">Division (:)</button></div></div>
 <form id="pt-form" hidden>
-<div id="pt-operation"></div>
 <div class="ptrow eq"><span id="pt-given"></span><input id="pt-factor" inputmode="decimal" autocomplete="off" required aria-label="Faktor oder Divisor"><span>=</span><input id="pt-result" inputmode="decimal" autocomplete="off" required aria-label="Ergebnis"><span id="pt-unit"></span></div>
 <button id="pt-check">Überprüfen</button></form>
 <p id="pt-feedback" role="status"></p>
@@ -273,8 +274,11 @@ function progress(){
  $("count").textContent=index+" von 10 Aufgaben bearbeitet · "+score+" richtig";
  $("bar").value=index;
 }
+let operation,firstTry;
 function render(){
- locked=false;choice=null;
+ locked=false;choice=null;operation=null;firstTry=true;
+ $("operation").hidden=true;
+ for(const id of ["mul","div"]){$(id).disabled=false;$(id).setAttribute("aria-pressed","false")}
  $("question").textContent=deck[index].question;
  $("feedback").textContent="";
  $("form").hidden=$("next").hidden=true;
@@ -284,18 +288,35 @@ function render(){
  $("factor").value=$("result").value="";
  progress();
 }
+function retry(hint){
+ firstTry=false;
+ $("feedback").textContent=hint+" Versuche es noch einmal. Du kannst diese Aufgabe ohne Punkt zu Ende rechnen.";
+}
 function choose(reverse){
- if(locked)return;
- const q=deck[index];
+ if(locked||choice!==null)return;
+ if(reverse!==deck[index].reverse)return retry("Überlege, welcher Wert 100 % entspricht und wonach gefragt wird.");
  choice=reverse;
- $("base").setAttribute("aria-pressed",String(reverse));
- $("part").setAttribute("aria-pressed",String(!reverse));
- $("operation").textContent=reverse?"Du suchst den Grundwert. Dividiere durch den Faktor.":"Du suchst den Anteil oder Endwert. Multipliziere mit dem Faktor.";
+ $(reverse?"base":"part").setAttribute("aria-pressed","true");
+ $("base").disabled=$("part").disabled=true;
+ $("feedback").textContent="";
+ $("operation").hidden=false;
+ $("mul").focus();
+}
+function selectOperation(reverse){
+ if(locked||choice===null||operation!==null)return;
+ const q=deck[index];
+ if(reverse!==q.reverse)return retry("Diese Rechenart passt hier nicht.");
+ operation=reverse;
+ $(reverse?"div":"mul").setAttribute("aria-pressed","true");
+ $("div").disabled=$("mul").disabled=true;
+ $("feedback").textContent="";
  $("given").textContent=fmt(q.value)+" "+q.u+(reverse?" :":" ·");
  $("unit").textContent=q.u;
  $("form").hidden=false;
  $("factor").focus();
 }
+$("mul").onclick=()=>selectOperation(false);
+$("div").onclick=()=>selectOperation(true);
 $("base").onclick=()=>choose(true);
 $("part").onclick=()=>choose(false);
 async function finish(){
@@ -313,17 +334,17 @@ function judge(reveal){
  if(locked)return;
  const q=deck[index];
  const inputs=["factor","result"].map(id=>$(id).value.trim().replace(",","."));
- if(!reveal&&(choice===null||inputs.some(x=>!/^\d+(?:\.\d+)?$/.test(x)))){
+ if(!reveal&&(operation===null||inputs.some(x=>!/^\d+(?:\.\d+)?$/.test(x)))){
  $("feedback").textContent="Bitte wähle die gesuchte Größe und gib zwei Zahlen ein.";return;
  }
  locked=true;
  const ok=!reveal&&choice===q.reverse&&Number(inputs[0])===q.factor&&Number(inputs[1])===q.result;
- if(ok)score++;
+ if(ok&&firstTry)score++;
  const why=q.reverse?"Gesucht ist der Grundwert.":"Gesucht ist der Anteil (Endwert).";
  const conversion=(q.sign===1?"1 + ":q.sign===-1?"1 − ":"")+fmt(q.p)+" : "+q.per+" = "+fmt(q.factor);
  const exact=Math.abs((q.reverse?q.value/q.factor:q.value*q.factor)-q.result)<1e-8;
- $("feedback").textContent=(ok?"Richtig! ":reveal?"Lösungsweg geöffnet. Kein Punkt. ":"Leider nicht richtig. ")+why+" "+conversion+". Rechnung: "+fmt(q.value)+" "+q.u+(q.reverse?" : ":" · ")+fmt(q.factor)+(exact?" = ":" ≈ ")+fmt(q.result)+" "+q.u+".";
- for(const id of ["base","part","factor","result","check"])$(id).disabled=true;
+ $("feedback").textContent=(ok?(firstTry?"Richtig! ":"Richtig gerechnet! Wegen der Korrektur gibt es diesmal keinen Punkt. "):reveal?"Lösungsweg geöffnet. Kein Punkt. ":"Leider nicht richtig. ")+why+" "+conversion+". Rechnung: "+fmt(q.value)+" "+q.u+(q.reverse?" : ":" · ")+fmt(q.factor)+(exact?" = ":" ≈ ")+fmt(q.result)+" "+q.u+".";
+ for(const id of ["base","part","mul","div","factor","result","check"])$(id).disabled=true;
  $("show").hidden=$("note").hidden=true;
  index++;progress();
  $("next").hidden=false;
