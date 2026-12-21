@@ -100,8 +100,8 @@ window.matheCodeFreigegeben=function(daten){
 </style>
 <h3 id="pt-title" class="mathe-code-heading"><span>Lernspiel – Prozentrechnung in Textaufgaben</span><span class="mathe-code-label" data-code-game="275" data-status="pending" role="status">Code wird geprüft …</span></h3>
 <p>Wähle zuerst die gesuchte Größe und dann die Rechenart. Ergänze die Rechnung. Gib den Faktor oder Divisor als Dezimalzahl ein. Runde erst das Ergebnis.</p>
-<p>Für einen Punkt muss jeder Schritt beim ersten Versuch stimmen. Mit 8 von 10 Punkten hast du die Runde geschafft.</p>
-<strong id="pt-count"></strong><progress id="pt-bar" max="10" value="0" aria-label="Bearbeitete Aufgaben"></progress>
+<p>Für einen Punkt muss jeder Schritt beim ersten Versuch stimmen. Mit 4 von 5 Punkten hast du die Runde geschafft.</p>
+<strong id="pt-count"></strong><progress id="pt-bar" max="5" value="0" aria-label="Bearbeitete Aufgaben"></progress>
 <p id="pt-question" aria-live="polite"></p>
 <strong>Gesucht ist …</strong>
 <div class="ptrow"><button class="choice" type="button" aria-pressed="false" id="pt-base">der Grundwert</button><button class="choice" type="button" aria-pressed="false" id="pt-part">der Anteil (Endwert)</button></div>
@@ -264,14 +264,14 @@ const $=id=>document.getElementById("pt-"+id);
 let deck,index,score,choice,locked,run=0;
 function start(){
   run++;index=score=0;
-  const types=templates(),dirs=shuffle([true,true,true,true,true,false,false,false,false,false]);
-  deck=shuffle(types.map((_,i)=>i)).slice(0,10).map((i,j)=>make(types[i],i,dirs[j]));
+  const types=templates(),dirs=shuffle([true,true,false,false,Math.random()<0.5]);
+  deck=shuffle(types.map((_,i)=>i)).slice(0,dirs.length).map((i,j)=>make(types[i],i,dirs[j]));
   $("end").textContent=$("code").textContent="";
   $("copy").hidden=true;$("copy").textContent="Code kopieren";
   render();
 }
 function progress(){
- $("count").textContent=index+" von 10 Aufgaben bearbeitet · "+score+" richtig";
+ $("count").textContent=index+" von "+deck.length+" Aufgaben bearbeitet · "+score+" richtig";
  $("bar").value=index;
 }
 let operation,firstTry;
@@ -320,7 +320,7 @@ $("div").onclick=()=>selectOperation(true);
 $("base").onclick=()=>choose(true);
 $("part").onclick=()=>choose(false);
 async function finish(){
- if(score<8){$("end").textContent="Für eine erfolgreiche Runde brauchst du 8 richtige Aufgaben.";return}
+ if(score<4){$("end").textContent="Für eine erfolgreiche Runde brauchst du 4 richtige Aufgaben.";return}
  const current=run;
  $("end").textContent="Runde geschafft! Codefreigabe wird geprüft …";
  const info=await window.matheHausuebung(275);
@@ -348,12 +348,12 @@ function judge(reveal){
  $("show").hidden=$("note").hidden=true;
  index++;progress();
  $("next").hidden=false;
- $("next").textContent=index===10?"Neue Runde":"Nächste Aufgabe";
- if(index===10)finish();
+ $("next").textContent=index===deck.length?"Neue Runde":"Nächste Aufgabe";
+ if(index===deck.length)finish();
 }
 $("form").onsubmit=e=>{e.preventDefault();judge(false)};
 $("show").onclick=()=>judge(true);
-$("next").onclick=()=>{if(!locked)return;if(index===10)start();else render();$("base").focus()};
+$("next").onclick=()=>{if(!locked)return;if(index===deck.length)start();else render();$("base").focus()};
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("code").textContent);$("copy").textContent="Kopiert!"}catch{$("copy").textContent="Bitte Code markieren und kopieren."}};
 start();
 })();</script></body></html>
