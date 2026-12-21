@@ -2,7 +2,7 @@
 .mw-fields{display:flex;flex-wrap:wrap;gap:12px}
 .mw-fields label{flex:1 1 190px;min-width:0}
 .mw-fields input{display:block;width:100%;margin-top:4px}
-#mw-active{color:#496508;font-size:15px}
+.mathe-code-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.mathe-code-label{margin-left:auto;background:#9ec221;color:#173b13;border-radius:5px;padding:5px 11px;font-size:.72em;font-weight:700;white-space:nowrap;letter-spacing:.01em}.mathe-code-label[hidden]{display:none!important}.mathe-code-label[data-status="off"]{background:#b42330;color:#fff}.mathe-code-label[data-status="pending"]{background:#e8edf1;color:#384954}@media print{.mathe-code-label{display:none!important}}
 #mw [hidden]{display:none!important}
 #mw-code{letter-spacing:1px}
 #mw button{margin:4px 0}
@@ -20,7 +20,7 @@ Bei einer <strong>geraden Anzahl</strong> gibt es zwei mittlere Werte. Ihr Durch
 <p>3 | <b class="blue">5</b> | 8 &nbsp; → &nbsp; Median = <b>5</b></p>
 <p>3 | <b class="blue">5</b> | <b class="blue">8</b> | 10 &nbsp; → &nbsp; Median = (5 + 8) : 2 = <b>6,5</b></p></div>
 <form id="mw" class="exercise">
-<h3 style="margin-top:0">Lernspiel 117 – Mittelwerte <small id="mw-active" hidden>Code aktiv</small></h3>
+<h3 class="mathe-code-heading" style="margin-top:0"><span>Lernspiel – Mittelwerte</span><span class="mathe-code-label" id="mw-active" data-code-game="117" data-status="pending" role="status">Code wird geprüft …</span></h3>
 <p>Bestimme für jede Datenreihe den Durchschnitt und den Median. Beide Ergebnisse müssen stimmen. Mit vier von fünf richtigen Aufgaben hast du die Runde geschafft.</p>
 <b id="mw-progress"></b>
 <p id="mw-values" aria-label="Datenreihe"></p>
@@ -107,6 +107,48 @@ window.matheCodeFreigegeben=function(daten){
   const ende=Date.parse(String(daten.deadline));
   return Number.isFinite(ende)&&Date.now()<=ende;
 };
+(function(){
+  const deadlines=new Map(), pending=new Map();
+  function show(id,data){
+    const tag=document.querySelector('[data-code-game="'+id+'"]');
+    if(!tag)return;
+    const active=window.matheCodeFreigegeben(data);
+    const status=active?"on":"off";
+    if(tag.dataset.status!==status){
+      tag.dataset.status=status;
+      tag.textContent=active?"Code aktiv":"Code inaktiv";
+    }
+    clearTimeout(deadlines.get(id));
+    if(active && data.deadline){
+      const ms=Date.parse(String(data.deadline))-Date.now()+1;
+      deadlines.set(id,setTimeout(()=>show(id,data),Math.min(2147483647,Math.max(1,ms))));
+    }
+  }
+  const request=window.matheHausuebung;
+  window.matheHausuebung=function(id){
+    if(pending.has(id))return pending.get(id);
+    const result=request(id).then(data=>{
+      pending.delete(id);
+      show(id,data);
+      return data;
+    });
+    pending.set(id,result);
+    return result;
+  };
+  function refresh(){
+    if(document.hidden)return;
+    for(const tag of document.querySelectorAll("[data-code-game]")){
+      if(tag.getClientRects().length)window.matheHausuebung(Number(tag.dataset.codeGame));
+    }
+  }
+  const schedule=()=>requestAnimationFrame(refresh);
+  window.addEventListener("load",schedule);
+  window.addEventListener("hashchange",schedule);
+  window.addEventListener("focus",schedule);
+  document.addEventListener("visibilitychange",schedule);
+  schedule();
+  setInterval(refresh,30000);
+})();
 function encode31(n){const alphabet="0123456789ABCDEFGHIJKLMNOPQRSTU";let result="";do{result=alphabet[Number(n%31n)]+result;n/=31n}while(n>0n);return result;}
 function gameCode(){const spiel=117,min=Math.ceil(100000/spiel),max=Math.floor(999999/spiel),c=spiel*(min+Math.floor(Math.random()*(max-min+1))),now=new Date(),time=now.getMonth()+1+(now.getFullYear()%1000)*12;const number=BigInt(Math.floor(c/100000))*10000000000000n+BigInt((spiel+Math.floor(c/100)%1000)%1000)*10000000000n+BigInt((Math.floor(c/10)%1000+time)%1000)*10000000n+BigInt((c%100+score)%100)*100000n+BigInt(c%100000);return encode31(number);}
 
@@ -135,7 +177,6 @@ function start(){
   el("code").textContent=el("end").textContent="";
   el("copy").hidden=true;
   el("copy").textContent="Code kopieren";
-  window.matheHausuebung(117).then(d=>el("active").hidden=!window.matheCodeFreigegeben(d));
   next();
 }
 function next(){
@@ -155,7 +196,6 @@ async function finish(){
   const data=await window.matheHausuebung(117);
   if(current!==round)return;
   const active=window.matheCodeFreigegeben(data);
-  el("active").hidden=!active;
   el("end").textContent=active?"Geschafft! Dein Bestätigungscode":"Runde geschafft! Zurzeit ist kein Code freigeschaltet.";
   if(active){el("code").textContent=gameCode();el("copy").hidden=false}
 }
