@@ -22,7 +22,10 @@ Bei einer <strong>geraden Anzahl</strong> gibt es zwei mittlere Werte. Ihr Durch
 <form id="mw" class="exercise">
 <h3 class="mathe-code-heading" style="margin-top:0"><span>Lernspiel – Mittelwerte</span><span class="mathe-code-label" id="mw-active" data-code-game="117" data-status="pending" role="status">Code wird geprüft …</span></h3>
 <p>Bestimme für jede Datenreihe den Durchschnitt und den Median. Beide Ergebnisse müssen stimmen. Mit vier von fünf richtigen Aufgaben hast du die Runde geschafft.</p>
-<b id="mw-progress"></b>
+<div style="margin:14px 0;padding:12px;border:1px solid #b6cbd9;border-radius:8px;background:#f5f9fc">
+<strong>Fortschritt</strong> · <span id="mw-progress" role="status"></span>
+<div id="mw-track" role="progressbar" aria-label="Bearbeitete Aufgaben" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" style="height:8px;background:#dce7ee;border-radius:5px;margin-top:8px;overflow:hidden"><div id="mw-bar" style="height:100%;width:0;background:#9ec221;transition:width .2s"></div></div>
+</div>
 <p id="mw-values" aria-label="Datenreihe"></p>
 <div class="mw-fields">
 <label>Arithmetisches Mittel<input inputmode="decimal" required autocomplete="off"></label>
@@ -170,10 +173,16 @@ function series(n){
   } while((10*a.reduce((x,y)=>x+y))%n || new Set(a).size<3);
   return a;
 }
+function progress(){
+  el("progress").textContent=index+" von 5 Aufgaben bearbeitet · "+score+" richtig";
+  el("bar").style.width=(20*index)+"%";
+  el("track").setAttribute("aria-valuenow",String(index));
+}
 function start(){
   round++;
   lengths=shuffle([3,4,5,6,7,8]).slice(0,5);
   index=score=0;
+  progress();
   el("code").textContent=el("end").textContent="";
   el("copy").hidden=true;
   el("copy").textContent="Code kopieren";
@@ -181,7 +190,6 @@ function start(){
 }
 function next(){
   values=series(lengths[index]);
-  el("progress").textContent="Aufgabe "+(index+1)+" von 5 · "+score+" richtig";
   el("values").textContent=values.join("  |  ");
   fields.forEach(f=>{f.value=""; f.disabled=false});
   el("result").textContent="";
@@ -189,7 +197,6 @@ function next(){
   el("next").hidden=true;
 }
 async function finish(){
-  el("progress").textContent=score+" von 5 richtig";
   if(score<4){el("end").textContent="Versuch es noch einmal. Du brauchst vier richtige Aufgaben.";return}
   const current=round;
   el("end").textContent="Runde geschafft! Codefreigabe wird geprüft …";
@@ -215,11 +222,11 @@ el("").onsubmit=e=>{
   fields.forEach(f=>f.disabled=true);
   el("check").hidden=el("check").disabled=true;
   index++;
+  progress();
   el("next").textContent=index===5?"Neue Runde":"Nächste Aufgabe";
   el("next").hidden=false;
   el("next").focus();
   if(index===5)finish();
-  else el("progress").textContent="Aufgabe "+index+" von 5 · "+score+" richtig";
 };
 el("next").onclick=()=>{if(index===5)start();else next();fields[0].focus()};
 el("copy").onclick=async()=>{
