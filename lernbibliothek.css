@@ -13,7 +13,7 @@
 .lb-chapter .hf-input{margin-bottom:20px}
 .shelf a{text-decoration:none}
 .shelf strong{display:block}
-.shelf a.subpage-link[data-book]{min-height:44px;width:92%;margin-left:7%;font-size:16px}
+
 #lesson-main .shelf{padding-right:20px;scrollbar-width:thin}
 #lesson-main .shelf a[aria-current=page]{border:0}
 @media screen and (max-width:750px){#lesson-main.lb-shell{display:block}#lesson-main .shelf{max-height:none;position:static}}
@@ -125,3 +125,22 @@
 .lb-shell .lb-chapter .hf-input .diagram{max-width:100%;overflow-x:auto}
 .lb-shell .lb-chapter .hf-atlas .hf-list label{font-weight:500}
 @media screen and (max-width:980px){#lesson-main.lb-shell{display:block}#lesson-main .shelf{max-width:560px;margin:0 auto 24px;max-height:none;position:static}}
+
+/* Einbandfarben der Prozentrechnung */
+.lb-series.shelf a[data-spine="4"]{--cloth:#603b2c;width:96%}
+.lb-series.shelf a[data-spine="5"]{--cloth:#85512e;width:99%}
+#lesson-main .lb-series.shelf a[data-spine="6"]{--cloth:#ead6af;width:95%;color:#432e1f;text-shadow:0 1px #fff6;--lb-gold:#855d33}
+#lesson-main .lb-series.shelf a[data-spine="6"] span:first-child{color:#51351d;border-color:#80573588}
+#lesson-main .lb-series.shelf a[data-spine="6"].hf-done span:first-child::after{border-color:#714c14}
+.lb-series.shelf a[data-book]{
+ background-image:linear-gradient(to bottom,#ffffff1a,transparent 16%,transparent 72%,#1609032b),repeating-linear-gradient(86deg,#fff0 0 2px,#ffffff05 2px 3px);
+ background-color:var(--cloth);padding-block:10px;min-height:54px
+}
+.lb-series.shelf a[data-spine="4"]::before,.lb-series.shelf a[data-spine="4"]::after{border-inline-width:1px 2px;width:3px}
+.lb-series.shelf a[data-spine="5"]::before,.lb-series.shelf a[data-spine="5"]::after{width:3px;border-inline:1px solid #f2d794}
+.lb-series.shelf a[data-book="prozent.1.8"]{width:92%}
+.lb-series.shelf a[data-book="prozent.abschluss"]{width:98%}
+.lb-jumps{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 18px}
+.lb-jumps a{color:var(--lb-blue);font-size:16px;text-underline-offset:4px}
+.lb-chapter :is(.hf-input h3[id],.interactive[id],[id="1.4-ueben"]){scroll-margin-top:16px}
+@media print{.lb-jumps{display:none}}
